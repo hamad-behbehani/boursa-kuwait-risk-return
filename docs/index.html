@@ -142,7 +142,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
         <li><span class="kx-sw" data-c="3"></span>Real Estate</li>
         <li><span class="kx-sw" data-c="4"></span>Consumer</li>
         <li><span class="kx-sw" data-c="5"></span>Telecom</li>
-        <li><span class="kx-sw hollow"></span>Train · <span class="kx-sw"></span>Hold-out</li>
+        <li><span class="kx-sw hollow"></span>Train · <span class="kx-sw" data-muted></span>Hold-out</li>
       </ul>
       <p class="kx-axis">Return per year</p>
       <div class="kx-chart dash-skeleton" data-draw="risk-chart" data-source="risk"></div>
@@ -504,7 +504,7 @@ dash.draw('bank-chart', (el) => {
   if (p.sector && p.sector !== 'Banks') { kx.fail(el, 'This chart covers the nine banks. Pick Banks or All sectors to see it.'); return; }
   const rows = g.data.map((r) => ({ ...r, tr: +r.train_rank, hr: +r.holdout_rank, tv: +r.train_ratio, hv: +r.holdout_ratio }));
   const W = el.clientWidth, H = 280, m = { t: 14, b: 14 };
-  const lw = 104, x1 = lw, x2 = W - lw;
+  const lw = Math.min(150, Math.max(122, W * 0.24)), x1 = lw, x2 = W - lw;
   const y = d3.scaleLinear().domain([1, rows.length]).range([m.t, H - m.b]);
   const svg = kx.svgOf(el, H, 'Slope chart of nine banks ranked by return per risk in 2012 to 2021 and again in 2022 to 2026');
   const sel = p.stock;
@@ -540,7 +540,7 @@ dash.draw('model-chart', (el) => {
   const rows = g.data.map((r) => ({ ...r, te: +r.mean_test_acc, trn: +r.mean_train_acc, auc: +r.mean_auc, yrs: +r.years_beating_baseline }))
     .sort((a, b) => b.te - a.te);
   const base = rows.find((r) => r.model === 'Baseline_Majority');
-  const W = el.clientWidth, rowH = 38, m = { t: 8, r: 20, b: 26, l: W < 480 ? 118 : 146 };
+  const W = el.clientWidth, rowH = 38, m = { t: 8, r: 20, b: 26, l: W < 480 ? 160 : 196 };
   const H = m.t + m.b + rowH * rows.length;
   const lo = Math.min(0.45, d3.min(rows, (d) => Math.min(d.te, d.trn)) - 0.01);
   const hi = Math.max(0.70, d3.max(rows, (d) => Math.max(d.te, d.trn)) + 0.01);
@@ -555,13 +555,11 @@ dash.draw('model-chart', (el) => {
   const cy = (d) => y(d.model) + y.bandwidth() / 2;
   const gs = svg.append('g').selectAll('g').data(rows).join('g');
   gs.append('text').attr('class', (d) => d.model === 'Baseline_Majority' ? 'kx-lbl muted' : 'kx-lbl').attr('x', m.l - 10).attr('y', (d) => cy(d) + 4).attr('text-anchor', 'end')
-    .text((d) => kx.MODEL_NAMES[d.model] || d.model);
+    .text((d) => (kx.MODEL_NAMES[d.model] || d.model) + '  ' + kx.pct(d.te));
   gs.append('line').attr('x1', (d) => x(d.te)).attr('x2', (d) => x(d.trn)).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
   gs.append('circle').attr('cx', (d) => x(d.trn)).attr('cy', cy).attr('r', 5).style('fill', 'var(--color-panel)').style('stroke', kx.color(0)).style('stroke-width', 2);
   gs.append('circle').attr('cx', (d) => x(d.te)).attr('cy', cy).attr('r', 6)
     .style('fill', (d) => d.model === 'Baseline_Majority' ? 'var(--cds-chart-muted)' : kx.color(0)).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
-  gs.append('text').attr('class', 'kx-lbl').attr('x', (d) => x(Math.min(d.te, d.trn)) - 9).attr('y', (d) => cy(d) + 4).attr('text-anchor', 'end')
-    .text((d) => kx.pct(d.te));
   const t = kx.tip(el);
   gs.append('rect').attr('x', 0).attr('width', W).attr('y', (d) => y(d.model)).attr('height', y.bandwidth()).style('fill', 'transparent')
     .on('pointermove', (ev, d) => {
