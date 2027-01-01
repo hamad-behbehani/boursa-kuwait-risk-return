@@ -25,6 +25,27 @@ WALK_FORWARD_YEARS = range(2016, 2027)
 SEED = 0
 
 
+def daily_total_return(close, dividend, prev_close):
+    """Price change plus any cash dividend paid that day, relative to the previous close."""
+    return (close + dividend) / prev_close - 1
+
+
+def traded_share(prev_picks, picks):
+    """Share of the portfolio bought plus sold when moving from prev_picks to picks.
+
+    Buys and sells both count, so replacing one stock in three gives 2/3, and the
+    share of picks replaced is half of this number. The first quarter counts as a full buy.
+    """
+    if not prev_picks:
+        return 1.0
+    return (len(picks - prev_picks) + len(prev_picks - picks)) / max(len(picks), 1)
+
+
+def edge_after_cost(top_ret, all_ret, traded, cost_per_side):
+    """Top-third return minus trading costs minus the equal-weight average return."""
+    return top_ret - traded * cost_per_side - all_ret
+
+
 def load_tickers():
     return pd.read_csv(DATA / "tickers.csv")
 
@@ -86,6 +107,16 @@ def make_classifiers():
         "NeuralNet": make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(8,), alpha=1.0, max_iter=3000,
                                                                    early_stopping=True, random_state=SEED)),
     }
+
+
+def train_clip_limits(data, q=(0.01, 0.99)):
+    """Clip limits for each walk-forward year, taken only from returns before that year.
+
+    Using the whole sample would let future extremes shape the limits, so each year
+    gets the 1st/99th percentiles of next-quarter returns in its own training data.
+    """
+    return {year: tuple(data.loc[data["target_q"] < f"{year}Q1", "target_ret"].quantile(list(q)))
+            for year in WALK_FORWARD_YEARS}
 
 
 def year_split(data, year):

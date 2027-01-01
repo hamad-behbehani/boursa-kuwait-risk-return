@@ -73,6 +73,13 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 .kx-chart .grid .domain { display: none; }
 .kx-lbl { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); font-variant-numeric: tabular-nums; }
 .kx-lbl.muted { fill: var(--cds-text-secondary); }
+.kx-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--cds-gap-lg); }
+.kx-answer h3 { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); letter-spacing: 0.02em; }
+.kx-rank { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.kx-rank th { text-align: left; font-weight: 400; color: var(--color-fg-muted); padding: 4px 6px 4px 0; border-bottom: 1px solid var(--color-border-line); }
+.kx-rank td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--color-border-line); }
+.kx-rank td.n, .kx-rank th.n { text-align: right; }
+.kx-rank tr.sep td { border-bottom: 0; padding-top: var(--cds-gap-sm); color: var(--color-fg-muted); }
 .kx-fail { margin: 0; padding: var(--cds-pad-md) 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .kx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: nowrap; z-index: 5; display: none; font-variant-numeric: tabular-nums; }
 .kx-tip .t { font-weight: var(--cds-font-weight-medium); margin-bottom: 4px; }
@@ -92,9 +99,15 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
   <header class="kx-head" id="summary">
     <p class="kx-kicker">Boursa Kuwait analysis · 36 stocks · 2012–2026</p>
     <h1 class="kx-title">Which Kuwaiti stocks and sectors gave the best return for their risk?</h1>
-    <p class="kx-lede">From <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="start" data-row="0">—</span> to <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="end" data-row="0">—</span>, a Random Forest pick of the top third of 36 Boursa Kuwait stocks turned 1,000 KWD into <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_top_third" data-row="0">—</b> KWD, against <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</b> KWD for an equal-weight basket. It beat the basket in <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="beat" data-row="0">—</b> of <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="years" data-row="0">—</b> years.</p>
-    <p class="kx-note">Quarterly total returns (price plus cash dividends) from 2012 to 2026, clipped at the 1st and 99th percentiles. The edge is modest and shrinks with trading costs, so read it as a tested result, not a forecast.</p>
+    <p class="kx-lede">From <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="start" data-row="0">—</span> to <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="end" data-row="0">—</span>, a Random Forest pick of the top third of 36 Boursa Kuwait stocks turned 1,000 KWD into <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_after_cost" data-row="0">—</b> KWD after a 0.25% cost per trade, against <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</b> KWD for an equal-weight basket. It beat the basket in <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="beat" data-row="0">—</b> of <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="years" data-row="0">—</b> years. But the whole edge came in 2016–2021 (<b data-draw="val" data-fmt="kwd" data-source="period_split" data-field="rc" data-row="0">—</b> against <b data-draw="val" data-fmt="kwd" data-source="period_split" data-field="av" data-row="0">—</b> KWD) and disappeared in 2022–2026 (<b data-draw="val" data-fmt="kwd" data-source="period_split" data-field="rc" data-row="1">—</b> against <b data-draw="val" data-fmt="kwd" data-source="period_split" data-field="av" data-row="1">—</b> KWD).</p>
+    <p class="kx-note">Quarterly total returns (price plus cash dividends) from 2012 to 2026, clipped at the 1st and 99th percentiles of each year's training data. The edge is modest, shrinks with trading costs and was not there in recent years, so read it as a tested result, not a forecast.</p>
   </header>
+
+  <section class="kx-card" id="answer" data-embeddable>
+    <h2>The answer: ranking by return per unit of risk</h2>
+    <p class="kx-note">Return per risk = yearly total return divided by yearly volatility. A sector is an equal-weight basket of its stocks: each quarter its return is the mean of its stocks' returns. Consumer and Telecom have only two or three stocks. Real Estate came first in both periods, but the other sectors and most stocks changed places: the stock ranking of 2012–2021 had a rank correlation of <span data-draw="val" data-fmt="num2" data-source="rank_persist" data-field="rank_corr_train_vs_holdout" data-row="0">—</span> with 2022–2026, so past rankings did not predict the next period.</p>
+    <div class="kx-answer" data-draw="rank-table" data-source="rank_sectors"></div>
+  </section>
 
   <div class="kx-filters" id="filters">
     <label>Sector<select class="dash-select" data-draw="f-sector" data-source="risk" aria-label="Sector"></select></label>
@@ -110,9 +123,9 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
   <section class="kx-tiles" id="tiles">
     <div class="kx-card" id="tile-growth" data-embeddable>
-      <p class="kx-tile-label">1,000 KWD in the model's top third became</p>
-      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_top_third" data-row="0">—</span> KWD</p>
-      <p class="kx-sub">Equal-weight basket: <span data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</span> KWD</p>
+      <p class="kx-tile-label">1,000 KWD in the model's top third, after a 0.25% cost per trade</p>
+      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_after_cost" data-row="0">—</span> KWD</p>
+      <p class="kx-sub">Before costs <span data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_top_third" data-row="0">—</span> · basket <span data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</span> KWD</p>
     </div>
     <div class="kx-card" id="tile-edge" data-embeddable>
       <p class="kx-tile-label">Extra return per quarter, after a 0.25% cost per trade</p>
@@ -122,7 +135,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
     <div class="kx-card" id="tile-accuracy" data-embeddable>
       <p class="kx-tile-label">Best model accuracy on unseen years (gradient boosting)</p>
       <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="pct" data-source="models" data-field="mean_test_acc" data-where="model=GradientBoosting">—</span></p>
-      <p class="kx-sub">Guessing the majority class: <span data-draw="val" data-fmt="pct" data-source="models" data-field="mean_test_acc" data-where="model=Baseline_Majority">—</span></p>
+      <p class="kx-sub">Guessing the majority class: <span data-draw="val" data-fmt="pct" data-source="models" data-field="mean_test_acc" data-where="model=Baseline_Majority">—</span>. That is close, so this is weak evidence.</p>
     </div>
     <div class="kx-card" id="tile-years" data-embeddable>
       <p class="kx-tile-label">Years the top third beat the basket</p>
@@ -194,7 +207,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 
     <div class="kx-card" id="card-costs" data-embeddable>
       <h2>How trading costs eat the edge</h2>
-      <p class="kx-note">Extra return per quarter as the cost per trade rises. The model replaces about 80–100% of its picks each quarter, so costs add up fast.</p>
+      <p class="kx-note">Extra return per quarter as the cost per trade rises. Each quarter the random forest replaces about <span data-draw="val" data-fmt="pct0" data-source="costs" data-field="avg_share_of_picks_replaced" data-where="model=RandomForest&amp;liquidity=all_stocks&amp;cost_per_side=0.0">—</span> of its picks and gradient boosting about <span data-draw="val" data-fmt="pct0" data-source="costs" data-field="avg_share_of_picks_replaced" data-where="model=GradientBoosting&amp;liquidity=all_stocks&amp;cost_per_side=0.0">—</span>, so costs add up. On liquid stocks only, the random forest's edge after a 0.25% cost has a t-stat of <span data-draw="val" data-fmt="num2" data-source="costs" data-field="t_stat" data-where="model=RandomForest&amp;liquidity=max_20pct_no_trade&amp;cost_per_side=0.0025">—</span>, which is not statistically significant.</p>
       <ul class="kx-legend">
         <li><span class="kx-sw line" data-c="0"></span>Random forest</li>
         <li><span class="kx-sw line" data-c="1"></span>Gradient boosting</li>
@@ -213,6 +226,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
       <dt>Return per risk</dt><dd>Yearly return divided by yearly volatility, from quarterly total returns.</dd>
       <dt>Top third</dt><dd>Each quarter the model ranks every stock by its chance of beating the median next quarter and holds the top third, equally weighted.</dd>
       <dt>Walk-forward test</dt><dd>For each year from 2016, the model is trained only on earlier years and tested on that year, so no future data leaks in.</dd>
+      <dt>Clipping</dt><dd>Each year's quarterly returns are capped at the 1st and 99th percentiles of the returns in that year's training data, so one extreme quarter cannot drive the result and no future data sets the limits.</dd>
       <dt>Edge</dt><dd>Return of the model's top third minus the equal-weight average of all stocks in the same quarter.</dd>
       <dt>Cost per trade</dt><dd>An assumed cost on each buy and each sell. Boursa Kuwait's exact fees were not checked, so costs are shown as a range.</dd>
       <dt>Data</dt><dd>36 stocks across six sectors, daily prices from Yahoo Finance, adjusted for bonus shares, with cash dividends added back. Raw prices are not included here.</dd>
@@ -319,6 +333,17 @@ dash.calc('growth_end', {
   }
 });
 
+dash.calc('period_split', {
+  title: 'Value of 1,000 KWD in each half of the test',
+  description: '2016-2021 and 2022-2026, each starting from 1,000 KWD: model top third after a 0.25% cost, and the basket.',
+  inputs: ['growth'],
+  fn: (growth) => [[2016, 2021], [2022, 2026]].map(([a, b]) => {
+    const rows = growth.filter((r) => +r.year >= a && +r.year <= b);
+    const grow = (k) => rows.reduce((v, r) => v * (1 + Number(r[k])), 1000);
+    return { from: a, to: b, rf: grow('rf_top_third'), rc: grow('rf_top_third_after_cost'), av: grow('all_stocks_avg') };
+  })
+});
+
 dash.calc('edge_summary', {
   title: 'Years the top third beat the basket',
   description: 'Counts the years in the chosen period where the edge was above zero, with the average yearly edge.',
@@ -362,7 +387,7 @@ dash.draw('val', (el) => {
   if (g.status !== 'loading') el.classList.remove('dash-skeleton');
   if (v == null || v === '') { el.textContent = '—'; return; }
   const f = el.dataset.fmt;
-  el.textContent = f === 'kwd' ? kx.kwd(+v) : f === 'pct' ? kx.pct(+v) : f === 'spct' ? kx.spct(+v) : f === 'int' ? String(Math.round(+v)) : f === 'num2' ? (+v).toFixed(2) : String(v);
+  el.textContent = f === 'kwd' ? kx.kwd(+v) : f === 'pct' ? kx.pct(+v) : f === 'spct' ? kx.spct(+v) : f === 'int' ? String(Math.round(+v)) : f === 'num2' ? (+v).toFixed(2).replace('-', '−') : f === 'pct0' ? kx.pct(+v, 0) : String(v);
 });
 
 dash.draw('f-sector', (sel) => {
@@ -386,6 +411,35 @@ dash.draw('f-stock', (sel) => {
 });
 </script>
 <script>
+// 0. Ranking tables: sectors and the top stocks in each period
+dash.draw('rank-table', (el) => {
+  const sec = dash.data('rank_sectors'), stk = dash.data('rank_stocks');
+  if (!kx.ready(el, sec, 'ranking')) return;
+  const cell = (tag, text, cls) => { const c = document.createElement(tag); c.textContent = text; if (cls) c.className = cls; return c; };
+  const blocks = [...new Set(sec.data.map((r) => r.period))].map((period) => {
+    const wrap = document.createElement('div');
+    wrap.append(cell('h3', period.startsWith('Train') ? 'Train · 2012–2021' : 'Hold-out · 2022–2026'));
+    const t = document.createElement('table'); t.className = 'kx-rank';
+    const head = document.createElement('tr');
+    head.append(cell('th', '#'), cell('th', 'Sector'), cell('th', 'Stocks', 'n'), cell('th', 'Return', 'n'), cell('th', 'Volatility', 'n'), cell('th', 'Per risk', 'n'));
+    t.append(head);
+    for (const r of sec.data.filter((r) => r.period === period)) {
+      const tr = document.createElement('tr');
+      tr.append(cell('td', r.rank), cell('td', r.sector), cell('td', r.stocks, 'n'), cell('td', kx.pct(+r.ann_return), 'n'), cell('td', kx.pct(+r.ann_vol), 'n'), cell('td', (+r.return_per_risk).toFixed(2), 'n'));
+      t.append(tr);
+    }
+    const sep = document.createElement('tr'); const sc = cell('td', 'Top 3 stocks'); sc.colSpan = 6; sep.className = 'sep'; sep.append(sc); t.append(sep);
+    for (const r of stk.data.filter((r) => r.period === period && +r.rank <= 3)) {
+      const tr = document.createElement('tr');
+      tr.append(cell('td', r.rank), cell('td', r.ticker + ' · ' + r.sector), cell('td', ''), cell('td', kx.pct(+r.ann_return), 'n'), cell('td', kx.pct(+r.ann_vol), 'n'), cell('td', (+r.return_per_risk).toFixed(2), 'n'));
+      t.append(tr);
+    }
+    wrap.append(t);
+    return wrap;
+  });
+  el.replaceChildren(...blocks);
+});
+
 // 1. Return versus risk scatter
 dash.draw('risk-chart', (el) => {
   const g = dash.data('risk');

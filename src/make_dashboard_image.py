@@ -22,7 +22,7 @@ edge = pd.read_csv(T + "5_edge_by_year.csv"); costs = pd.read_csv(T + "6_cost_li
 pctf = lambda v, d=0: f"{v*100:.{d}f}%"
 
 fig = plt.figure(figsize=(12, 15), facecolor=BG)
-gs = GridSpec(4, 4, figure=fig, left=0.06, right=0.96, top=0.855, bottom=0.13,
+gs = GridSpec(4, 4, figure=fig, left=0.06, right=0.96, top=0.815, bottom=0.12,
               height_ratios=[0.5, 1, 1, 1], hspace=0.9, wspace=0.5)
 
 # ---------- header
@@ -30,22 +30,37 @@ fig.text(0.06, 0.965, "BOURSA KUWAIT ANALYSIS  ·  36 STOCKS  ·  2012–2026", 
 fig.text(0.06, 0.94, "Which Kuwaiti stocks and sectors gave the best return for their risk?", fontsize=21, color=INK, fontweight="semibold", va="top")
 end = growth.iloc[-1]
 beat = int((edge.beat_market.astype(str) == "True").sum()); yrs = len(edge)
-fig.text(0.06, 0.905, (f"From {growth.quarter.iloc[0]} to {end.quarter}, a Random Forest pick of the top third of 36 stocks turned 1,000 KWD into "
-          f"{end.rf_top_third_value_kwd:,.0f} KWD,\nagainst {end.all_stocks_avg_value_kwd:,.0f} KWD for an equal-weight basket. It beat the basket in "
-          f"{beat} of {yrs} years, but the edge shrinks quickly with trading costs."), fontsize=11.5, color=INK, va="top", linespacing=1.5)
+def split(a, b):
+    d = growth[(growth.year >= a) & (growth.year <= b)]
+    return {c: 1000 * (1 + d[c]).prod() for c in ["rf_top_third_after_cost", "all_stocks_avg"]}
+early, late = split(2016, 2021), split(2022, 2026)
+from common import RESULTS
+secr = pd.read_csv(RESULTS / "sector_ranking.csv")
+sec_tr, sec_ho = (secr[(secr.period.str.startswith(p)) & (secr["rank"] == 1)].sector.iloc[0] for p in ("Train", "Hold"))
+rho = pd.read_csv(RESULTS / "ranking_persistence.csv").rank_corr_train_vs_holdout.iloc[0]
+best_line = (f"Best sector for return per risk: {sec_tr} in both periods. " if sec_tr == sec_ho
+             else f"Best sector for return per risk: {sec_tr} in 2012–2021, {sec_ho} in 2022–2026. ")
+best_line += f"Stock rankings did not carry over (rank correlation {rho:+.2f})."
+fig.text(0.06, 0.905, (f"From {growth.quarter.iloc[0]} to {end.quarter}, the model's top third of 36 stocks turned 1,000 KWD into "
+          f"{end.rf_top_third_after_cost_value_kwd:,.0f} KWD after a 0.25% cost per trade,\nagainst {end.all_stocks_avg_value_kwd:,.0f} KWD for an equal-weight basket. "
+          f"The edge came in 2016–2021 ({early['rf_top_third_after_cost']:,.0f} vs {early['all_stocks_avg']:,.0f} KWD) and disappeared\nin 2022–2026 "
+          f"({late['rf_top_third_after_cost']:,.0f} vs {late['all_stocks_avg']:,.0f} KWD).\n" + best_line),
+         fontsize=11.5, color=INK, va="top", linespacing=1.5)
 
 # ---------- KPI tiles
 rf = costs[(costs.model == "RandomForest") & (costs.liquidity == "all_stocks")].set_index("cost_per_side")
 gb = models.set_index("model")
-tiles = [("1,000 KWD in the top third became", f"{end.rf_top_third_value_kwd:,.0f} KWD", f"Equal-weight basket: {end.all_stocks_avg_value_kwd:,.0f} KWD"),
+tiles = [("1,000 KWD in the top third, after costs", f"{end.rf_top_third_after_cost_value_kwd:,.0f} KWD", f"Before costs {end.rf_top_third_value_kwd:,.0f}  ·  basket {end.all_stocks_avg_value_kwd:,.0f}"),
          ("Extra return per quarter, 0.25% cost", f"+{rf.loc[0.0025,'edge_per_quarter']*100:.1f}%", f"Before costs +{rf.loc[0.0,'edge_per_quarter']*100:.1f}%  ·  t-stat {rf.loc[0.0025,'t_stat']:.2f}"),
-         ("Best accuracy on unseen years", pctf(gb.loc['GradientBoosting','mean_test_acc'], 1), f"Majority-class baseline: {pctf(gb.loc['Baseline_Majority','mean_test_acc'],1)}"),
+         ("Best accuracy on unseen years", pctf(gb.loc['GradientBoosting','mean_test_acc'], 1), f"Baseline {pctf(gb.loc['Baseline_Majority','mean_test_acc'],1)}: close, weak evidence"),
          ("Years it beat the basket", f"{beat} of {yrs}", f"Average yearly edge: +{edge.edge.mean()*100:.1f}%")]
 for i, (lab, big, sub) in enumerate(tiles):
-    ax = fig.add_subplot(gs[0, i]); ax.axis("off")
+    pos = gs[0, 0].get_position(fig)
+    wid = (0.96 - 0.06 - 3 * 0.02) / 4
+    ax = fig.add_axes([0.06 + i * (wid + 0.02), pos.y0, wid, pos.height]); ax.axis("off")
     ax.add_patch(FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.06", transform=ax.transAxes, fc=PANEL, ec=LINE, lw=1, clip_on=False))
-    ax.text(0.08, 0.80, lab, fontsize=9, color=INK2, transform=ax.transAxes, va="top", wrap=True)
-    ax.text(0.08, 0.46, big, fontsize=22, color=INK, transform=ax.transAxes, va="center", family="DejaVu Serif")
+    ax.text(0.08, 0.86, lab, fontsize=9, color=INK2, transform=ax.transAxes, va="top", wrap=True)
+    ax.text(0.08, 0.44, big, fontsize=22, color=INK, transform=ax.transAxes, va="center", family="DejaVu Serif")
     ax.text(0.08, 0.14, sub, fontsize=8.2, color=INK2, transform=ax.transAxes, va="center")
 
 def card(ax, title, sub):
@@ -125,6 +140,7 @@ card(ax, "Edge over the basket, year by year", "Return of the top third after a 
 ax.set_title("Edge over the basket, year by year", pad=38)
 
 # 6 costs
+gbr = costs[(costs.model == "GradientBoosting") & (costs.liquidity == "all_stocks")]["avg_share_of_picks_replaced"].iloc[0] * 100
 ax = fig.add_subplot(gs[3, 2:4])
 for (mod, liq), d in costs.groupby(["model", "liquidity"]):
     d = d.sort_values("cost_per_side"); col = BLUE if mod == "RandomForest" else ORANGE; dashed = liq != "all_stocks"
@@ -136,10 +152,10 @@ ax.set_xticks([0, 0.25, 0.5, 1]); ax.set_xticklabels(["0%", "0.25%", "0.5%", "1%
 ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:.1f}%"))
 ax.set_xlabel("Cost per trade, each side", fontsize=9); ax.set_ylabel("Extra return per quarter", fontsize=9)
 ax.legend(frameon=False, fontsize=7.8, loc="upper center", bbox_to_anchor=(0.45, -0.2), ncol=2, columnspacing=1.2)
-card(ax, "How trading costs eat the edge", "The model replaces 80–100% of its picks each quarter, so costs add up.\nLiquid stocks = traded on at least 80% of days.")
+card(ax, "How trading costs eat the edge", f"The models replace about {rf.loc[0.0,'avg_share_of_picks_replaced']*100:.0f}% (RF) to {gbr:.0f}% (GB) of their picks each quarter.\nLiquid stocks = traded on at least 80% of days.")
 ax.set_title("How trading costs eat the edge", pad=38)
 
-fig.text(0.06, 0.03, "Source: daily prices and dividends from Yahoo Finance, 2012–2026, cleaned and turned into quarterly total returns (clipped at the 1st/99th percentiles).\n"
-         "Boursa Kuwait fees not verified, so costs are shown as a range. Educational project, not investment advice.", fontsize=8.5, color=INK2, va="bottom", linespacing=1.5)
+fig.text(0.06, 0.03, "Source: daily prices and dividends from Yahoo Finance, 2012–2026, turned into quarterly total returns, clipped at the 1st/99th percentiles\n"
+         "of each year's training data. Boursa Kuwait fees not verified, so costs are shown as a range. Educational project, not investment advice.", fontsize=8.5, color=INK2, va="bottom", linespacing=1.5)
 fig.savefig(CHARTS / "dashboard_overview.png", dpi=200, facecolor=BG)
 print("saved")

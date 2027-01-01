@@ -7,7 +7,7 @@ Quarters with fewer than 20 trading days are dropped.
 """
 import numpy as np
 import pandas as pd
-from common import RAW, PROCESSED, START_DATE, load_tickers
+from common import RAW, PROCESSED, START_DATE, daily_total_return, load_tickers
 
 MIN_DAYS = 20
 
@@ -15,7 +15,7 @@ MIN_DAYS = 20
 def quarterly_panel(prices):
     df = prices.sort_values(["ticker", "date"]).copy()
     df["prev_close"] = df.groupby("ticker")["close"].shift(1)
-    df["r"] = (df["close"] + df["dividend"]) / df["prev_close"] - 1
+    df["r"] = daily_total_return(df["close"], df["dividend"], df["prev_close"])
     df["quarter"] = df["date"].dt.to_period("Q").astype(str)
     df = df.dropna(subset=["r"])
     g = df.groupby(["ticker", "quarter"])

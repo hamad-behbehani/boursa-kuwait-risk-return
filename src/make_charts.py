@@ -5,7 +5,8 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from common import PROCESSED, RESULTS, CHARTS, TABLEAU, WALK_FORWARD_YEARS, load_classification_panel, walk_forward_predictions
+from common import (PROCESSED, RESULTS, CHARTS, TABLEAU, WALK_FORWARD_YEARS, load_classification_panel,
+                    traded_share, train_clip_limits, walk_forward_predictions)
 
 warnings.filterwarnings("ignore")
 BLUE, ORANGE, AQUA, YELLOW, GRAY = "#257de0", "#f47230", "#00b894", "#f2a600", "#9a9a9a"
@@ -59,13 +60,14 @@ def return_vs_risk(q):
 
 
 def growth_and_edge(data, feats):
-    lo, hi = data["target_ret"].quantile([0.01, 0.99])
+    limits = train_clip_limits(data)
     P = walk_forward_predictions(data, feats, "RandomForest")
     recs, prev = [], set()
     for qt, d in P.groupby("target_q"):
+        lo, hi = limits[int(qt[:4])]
         top = d.nlargest(len(d) // 3, "p")
         picks = set(top.ticker)
-        traded = 1.0 if not prev else (len(picks - prev) + len(prev - picks)) / len(picks)
+        traded = traded_share(prev, picks)
         prev = picks
         t, a = top.target_ret.clip(lo, hi).mean(), d.target_ret.clip(lo, hi).mean()
         recs.append({"quarter": qt, "year": int(qt[:4]), "rf_top_third": t, "rf_top_third_after_cost": t - traded * COST, "all_stocks_avg": a})
@@ -84,8 +86,8 @@ def growth_and_edge(data, feats):
     ax.set_ylabel("Value of 1,000 KWD")
     ax.legend(frameon=False, loc="upper left")
     ax.set_xlim(x[0], x[-1] + pd.Timedelta(days=420))
-    ax.set_title("The model's top third grew faster than the market average, even after costs")
-    finish(fig, "2_growth_of_1000_kwd", "Walk-forward 2016-2026: each year picked by a model trained only on earlier years. Returns clipped at 1%/99%. Not investment advice.")
+    ax.set_title("The top third pulled ahead of the market average until 2021, then stopped gaining on it")
+    finish(fig, "2_growth_of_1000_kwd", "Walk-forward 2016-2026: each year picked by a model trained only on earlier years. Returns clipped at 1%/99% limits from each year's training data. Not investment advice.")
 
     yr = g.assign(edge=g.rf_top_third_after_cost - g.all_stocks_avg).groupby("year").edge.sum().reset_index()
     yr["beat_market"] = yr.edge > 0

@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-STEPS = ["fetch_prices.py", "clean_prices.py", "build_quarterly.py", "bank_selection.py", "regression_models.py",
+STEPS = ["fetch_prices.py", "clean_prices.py", "build_quarterly.py", "build_database.py", "ranking.py", "bank_selection.py", "regression_models.py",
          "regression_robustness.py", "classification_walkforward.py", "portfolio_check.py", "costs_liquidity.py",
          "make_charts.py", "make_dashboard_image.py", "build_site_data.py"]
 

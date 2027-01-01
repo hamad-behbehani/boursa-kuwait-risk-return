@@ -6,14 +6,14 @@ Benchmark: all banks equally weighted (Yahoo has no history for the Boursa Kuwai
 """
 import numpy as np
 import pandas as pd
-from common import PROCESSED, RESULTS, load_tickers
+from common import PROCESSED, RESULTS, daily_total_return, load_tickers
 
 TRAIN_END = "2022-01-01"
 
 
 def weekly_returns(prices):
     df = prices.sort_values(["ticker", "date"]).copy()
-    df["ret"] = (df["close"] + df["dividend"]) / df.groupby("ticker")["close"].shift(1) - 1
+    df["ret"] = daily_total_return(df["close"], df["dividend"], df.groupby("ticker")["close"].shift(1))
     # Boursa Kuwait trades Sunday to Thursday, so weeks start on Sunday
     df["week"] = df["date"] - pd.to_timedelta((df["date"].dt.dayofweek + 1) % 7, unit="D")
     return df.dropna(subset=["ret"]).groupby(["ticker", "week"])["ret"].apply(lambda r: (1 + r).prod() - 1).unstack(0)

@@ -1,0 +1,5 @@
+rule,top3,rank_corr_train_vs_holdout,holdout_return,holdout_vol,holdout_ratio,holdout_max_dd
+ratio,KFH NBK BOUBYAN,0.35,0.0675,0.1235,0.5466,-0.2242
+sortino,KFH BOUBYAN NBK,0.3,0.0675,0.1235,0.5466,-0.2242
+calmar,KFH BOUBYAN NBK,0.2,0.0675,0.1235,0.5466,-0.2242
+all banks equal weight,,,0.0822,0.1163,0.7072,-0.2387

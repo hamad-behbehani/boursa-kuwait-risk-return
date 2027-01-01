@@ -1,0 +1,13 @@
+period,rank,sector,ann_return,ann_vol,return_per_risk,quarters,stocks
+Train 2012-2021,1,Real Estate,0.1398,0.1524,0.9172,40.0,6
+Train 2012-2021,2,Financial Services,0.1199,0.1561,0.7678,40.0,9
+Train 2012-2021,3,Industrials,0.1329,0.1787,0.744,40.0,7
+Train 2012-2021,4,Consumer,0.2578,0.4286,0.6015,40.0,2
+Train 2012-2021,5,Banks,0.0414,0.1393,0.2976,40.0,9
+Train 2012-2021,6,Telecom,0.0198,0.2023,0.0979,40.0,2
+Hold-out 2022-2026,1,Real Estate,0.1361,0.17,0.8006,20.0,6
+Hold-out 2022-2026,2,Consumer,0.1269,0.1773,0.7155,20.0,3
+Hold-out 2022-2026,3,Banks,0.0829,0.1284,0.646,20.0,9
+Hold-out 2022-2026,4,Telecom,0.0964,0.1943,0.496,20.0,2
+Hold-out 2022-2026,5,Financial Services,0.104,0.2412,0.4313,20.0,9
+Hold-out 2022-2026,6,Industrials,0.0402,0.1688,0.2383,20.0,7
