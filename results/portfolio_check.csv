@@ -1,0 +1,4 @@
+,quarters,top_minus_all_mean,top_minus_all_clipped,top_minus_all_median,share_quarters_top_wins_clipped
+RandomForest,44.0,0.0139,0.012,0.0047,0.6364
+GradientBoosting,44.0,0.012,0.011,0.0088,0.6136
+Logistic,44.0,0.001,-0.0001,0.0012,0.5

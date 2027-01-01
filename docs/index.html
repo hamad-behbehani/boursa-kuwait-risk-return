@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuwait stock market analysis dashboard</title>
+<meta name="description" content="Which Kuwaiti stocks and sectors gave the best return for their risk? 36 Boursa Kuwait stocks, 2012-2026.">
+<style>
+:root {
+  --color-fg: #1b1b1a; --color-fg-muted: #65635e; --color-bg: #f7f6f3; --color-panel: #ffffff; --color-border-line: #e4e2dc;
+  --color-ok: #1f8a5b; --color-warn: #b7791f; --color-bad: #d64545;
+  --font-anthropic-sans: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 15px; --cds-font-size-heading: 16px; --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 22px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 28px;
+  --cds-radius: 10px;
+  --cds-text-secondary: #5f5e5a; --cds-chart-muted: #a9a7a1; --cds-chart-grid: #ecebe7; --cds-chart-axis: #c8c5bd; --cds-chart-reference: #9b9890;
+  --cds-surface-popover: #ffffff; --cds-border: #e0ded8; --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.12);
+  --c0: #257de0; --c1: #f47230; --c2: #00a886; --c3: #e29c00; --c4: #8e6bd8; --c5: #d94f8a; --c6: #3aa9bd; --c7: #8a8a8a;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #eeede9; --color-fg-muted: #a9a7a0; --color-bg: #1c1c1b; --color-panel: #262625; --color-border-line: #3a3936;
+    --color-bad: #ef6b6b; --cds-text-secondary: #aeaca5; --cds-chart-muted: #77756f; --cds-chart-grid: #33322f; --cds-chart-axis: #4b4a46;
+    --cds-chart-reference: #7d7b75; --cds-surface-popover: #2f2f2d; --cds-border: #45443f; --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, 0.45);
+    --c0: #5aa2f0; --c1: #f68a52; --c2: #2cc9a5; --c3: #f2b531; --c4: #a58bea; --c5: #e774a3; --c6: #5cc3d4; --c7: #a0a0a0;
+  }
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+#dash-root { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
+.dash-select { appearance: none; -webkit-appearance: none; font: inherit; font-size: 14px; color: var(--color-fg); background-color: var(--color-panel);
+  border: 1px solid var(--color-border-line); border-radius: 8px; padding: 7px 30px 7px 10px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
+.dash-select:focus-visible { outline: 2px solid var(--c0); outline-offset: 1px; }
+.kx-footer { margin-top: var(--cds-gap-lg); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+</style>
+<style>
+.kx { display: flex; flex-direction: column; gap: var(--cds-gap-lg); color: var(--color-fg); }
+.kx-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.kx-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.kx-lede { margin: 0; font-size: var(--cds-font-size-body); max-width: 62em; line-height: 1.5; }
+.kx-lede b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.kx-kicker { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: 0.02em; }
+.kx-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
+.kx-filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: flex-end; }
+.kx-filters label { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 150px; }
+.kx-reset { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background-color: transparent; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 12px; cursor: pointer; }
+.kx-reset:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.kx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--cds-gap-md); }
+.kx-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.kx-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.kx-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; }
+.kx-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; font-variant-numeric: tabular-nums; }
+.kx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--cds-gap-md); }
+.kx-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.kx-card > .kx-note { margin-bottom: var(--cds-gap-sm); }
+.kx-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); margin: 0 0 var(--cds-gap-sm); padding: 0; list-style: none; }
+.kx-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.kx-sw.hollow { background: transparent !important; border: 2px solid currentColor; width: 6px; height: 6px; }
+.kx-sw.line { width: 18px; height: 3px; border-radius: 2px; }
+.kx-sw.dash { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed currentColor; background: transparent !important; }
+.kx-axis { font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); margin: 0; }
+.kx-axis.right { text-align: right; }
+.kx-chart { position: relative; min-height: 280px; }
+.kx-chart svg { display: block; width: 100%; overflow: visible; }
+.kx-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.kx-chart .domain, .kx-chart .tick line { stroke: var(--cds-chart-axis); }
+.kx-chart .grid line { stroke: var(--cds-chart-grid); }
+.kx-chart .grid .domain { display: none; }
+.kx-lbl { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); font-variant-numeric: tabular-nums; }
+.kx-lbl.muted { fill: var(--cds-text-secondary); }
+.kx-fail { margin: 0; padding: var(--cds-pad-md) 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.kx-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: nowrap; z-index: 5; display: none; font-variant-numeric: tabular-nums; }
+.kx-tip .t { font-weight: var(--cds-font-weight-medium); margin-bottom: 4px; }
+.kx-tip .r { display: flex; justify-content: space-between; gap: 14px; color: var(--cds-text-secondary); }
+.kx-tip .r span:last-child { color: var(--color-fg); }
+.kx-slope-head { display: flex; justify-content: space-between; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); margin: 0 0 4px; }
+.kx details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.kx details summary { cursor: pointer; color: var(--color-fg); }
+.kx details dl { margin: var(--cds-gap-sm) 0 0; display: grid; gap: var(--cds-gap-xs); }
+.kx details dt { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.kx details dd { margin: 0 0 var(--cds-gap-xs); }
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class="kx">
+  <header class="kx-head" id="summary">
+    <p class="kx-kicker">Boursa Kuwait analysis · 36 stocks · 2012–2026</p>
+    <h1 class="kx-title">Which Kuwaiti stocks and sectors gave the best return for their risk?</h1>
+    <p class="kx-lede">From <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="start" data-row="0">—</span> to <span data-draw="val" data-fmt="text" data-source="growth_end" data-field="end" data-row="0">—</span>, a Random Forest pick of the top third of 36 Boursa Kuwait stocks turned 1,000 KWD into <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_top_third" data-row="0">—</b> KWD, against <b data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</b> KWD for an equal-weight basket. It beat the basket in <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="beat" data-row="0">—</b> of <b data-draw="val" data-fmt="int" data-source="edge_summary" data-field="years" data-row="0">—</b> years.</p>
+    <p class="kx-note">Quarterly total returns (price plus cash dividends) from 2012 to 2026, clipped at the 1st and 99th percentiles. The edge is modest and shrinks with trading costs, so read it as a tested result, not a forecast.</p>
+  </header>
+
+  <div class="kx-filters" id="filters">
+    <label>Sector<select class="dash-select" data-draw="f-sector" data-source="risk" aria-label="Sector"></select></label>
+    <label>Stock<select class="dash-select" data-draw="f-stock" data-source="risk" aria-label="Stock"></select></label>
+    <label>Period<select class="dash-select" id="f-period" aria-label="Period">
+      <option value="all">All years</option>
+      <option value="train">Train · 2012–2021</option>
+      <option value="hold">Hold-out · 2022–2026</option>
+    </select></label>
+    <button type="button" class="kx-reset" id="f-reset">Reset filters</button>
+  </div>
+  <p class="kx-note">Sector and stock filter the return-versus-risk and bank charts. Period filters every chart that has years. Model and cost results cover all walk-forward years (2016–2026).</p>
+
+  <section class="kx-tiles" id="tiles">
+    <div class="kx-card" id="tile-growth" data-embeddable>
+      <p class="kx-tile-label">1,000 KWD in the model's top third became</p>
+      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="rf_top_third" data-row="0">—</span> KWD</p>
+      <p class="kx-sub">Equal-weight basket: <span data-draw="val" data-fmt="kwd" data-source="growth_end" data-field="all_stocks" data-row="0">—</span> KWD</p>
+    </div>
+    <div class="kx-card" id="tile-edge" data-embeddable>
+      <p class="kx-tile-label">Extra return per quarter, after a 0.25% cost per trade</p>
+      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="spct" data-source="costs" data-field="edge_per_quarter" data-where="model=RandomForest&amp;liquidity=all_stocks&amp;cost_per_side=0.0025">—</span></p>
+      <p class="kx-sub">Before costs <span data-draw="val" data-fmt="spct" data-source="costs" data-field="edge_per_quarter" data-where="model=RandomForest&amp;liquidity=all_stocks&amp;cost_per_side=0.0">—</span> · t-stat <span data-draw="val" data-fmt="num2" data-source="costs" data-field="t_stat" data-where="model=RandomForest&amp;liquidity=all_stocks&amp;cost_per_side=0.0025">—</span></p>
+    </div>
+    <div class="kx-card" id="tile-accuracy" data-embeddable>
+      <p class="kx-tile-label">Best model accuracy on unseen years (gradient boosting)</p>
+      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="pct" data-source="models" data-field="mean_test_acc" data-where="model=GradientBoosting">—</span></p>
+      <p class="kx-sub">Guessing the majority class: <span data-draw="val" data-fmt="pct" data-source="models" data-field="mean_test_acc" data-where="model=Baseline_Majority">—</span></p>
+    </div>
+    <div class="kx-card" id="tile-years" data-embeddable>
+      <p class="kx-tile-label">Years the top third beat the basket</p>
+      <p class="kx-big"><span class="dash-skeleton" data-draw="val" data-fmt="int" data-source="edge_summary" data-field="beat" data-row="0">—</span> of <span data-draw="val" data-fmt="int" data-source="edge_summary" data-field="years" data-row="0">—</span></p>
+      <p class="kx-sub">Average yearly edge: <span data-draw="val" data-fmt="spct" data-source="edge_summary" data-field="avg_edge" data-row="0">—</span></p>
+    </div>
+  </section>
+
+  <section class="kx-grid" id="charts">
+    <div class="kx-card" id="card-risk" data-embeddable>
+      <h2>Return versus risk for each stock</h2>
+      <p class="kx-note">Each dot is one stock in one period. Up and to the left is better: more return for less swing.</p>
+      <ul class="kx-legend" aria-label="Sectors">
+        <li><span class="kx-sw" data-c="0"></span>Banks</li>
+        <li><span class="kx-sw" data-c="1"></span>Financial Services</li>
+        <li><span class="kx-sw" data-c="2"></span>Industrials</li>
+        <li><span class="kx-sw" data-c="3"></span>Real Estate</li>
+        <li><span class="kx-sw" data-c="4"></span>Consumer</li>
+        <li><span class="kx-sw" data-c="5"></span>Telecom</li>
+        <li><span class="kx-sw hollow"></span>Train · <span class="kx-sw"></span>Hold-out</li>
+      </ul>
+      <p class="kx-axis">Return per year</p>
+      <div class="kx-chart dash-skeleton" data-draw="risk-chart" data-source="risk"></div>
+      <p class="kx-axis right">Volatility per year</p>
+    </div>
+
+    <div class="kx-card" id="card-growth" data-embeddable>
+      <h2>Growth of 1,000 KWD</h2>
+      <p class="kx-note">The model's top third each quarter, picked only from data before that quarter, against an equal-weight basket of all stocks.</p>
+      <ul class="kx-legend">
+        <li><span class="kx-sw line" data-c="0"></span>Model top third</li>
+        <li><span class="kx-sw line" data-c="1"></span>Top third after 0.25% cost</li>
+        <li><span class="kx-sw line" data-muted></span>Equal-weight basket</li>
+      </ul>
+      <div class="kx-chart dash-skeleton" data-draw="growth-chart" data-source="growth_window"></div>
+    </div>
+
+    <div class="kx-card" id="card-banks" data-embeddable>
+      <h2>Bank ranks did not hold up</h2>
+      <p class="kx-note">The nine banks ranked by return per unit of risk in 2012–2021, then again in 2022–2026. The top three in training finished 1st, 4th and 7th.</p>
+      <ul class="kx-legend">
+        <li><span class="kx-sw line" data-c="0"></span>Rose in rank</li>
+        <li><span class="kx-sw line" data-c="1"></span>Fell in rank</li>
+      </ul>
+      <div class="kx-slope-head"><span>Train 2012–2021</span><span>Hold-out 2022–2026</span></div>
+      <div class="kx-chart dash-skeleton" data-draw="bank-chart" data-source="banks"></div>
+    </div>
+
+    <div class="kx-card" id="card-models" data-embeddable>
+      <h2>Model accuracy on unseen years</h2>
+      <p class="kx-note">Share of stocks each model put on the right side of the median, averaged over yearly walk-forward tests. The gap to training accuracy shows overfitting.</p>
+      <ul class="kx-legend">
+        <li><span class="kx-sw" data-c="0"></span>Test accuracy</li>
+        <li><span class="kx-sw hollow" data-c="0"></span>Training accuracy</li>
+        <li><span class="kx-sw dash"></span>Majority-class baseline</li>
+      </ul>
+      <div class="kx-chart dash-skeleton" data-draw="model-chart" data-source="models"></div>
+    </div>
+
+    <div class="kx-card" id="card-edge" data-embeddable>
+      <h2>Edge over the basket, year by year</h2>
+      <p class="kx-note">Model top third after a 0.25% cost per trade, minus the equal-weight basket.</p>
+      <ul class="kx-legend">
+        <li><span class="kx-sw" data-c="0"></span>Beat the basket</li>
+        <li><span class="kx-sw" data-bad></span>Trailed the basket</li>
+      </ul>
+      <div class="kx-chart dash-skeleton" data-draw="edge-chart" data-source="edge"></div>
+    </div>
+
+    <div class="kx-card" id="card-costs" data-embeddable>
+      <h2>How trading costs eat the edge</h2>
+      <p class="kx-note">Extra return per quarter as the cost per trade rises. The model replaces about 80–100% of its picks each quarter, so costs add up fast.</p>
+      <ul class="kx-legend">
+        <li><span class="kx-sw line" data-c="0"></span>Random forest</li>
+        <li><span class="kx-sw line" data-c="1"></span>Gradient boosting</li>
+        <li><span class="kx-sw line" data-muted></span>All stocks</li>
+        <li><span class="kx-sw dash"></span>Only stocks that trade on 80%+ of days</li>
+      </ul>
+      <p class="kx-axis">Extra return per quarter</p>
+      <div class="kx-chart dash-skeleton" data-draw="cost-chart" data-source="costs"></div>
+      <p class="kx-axis right">Cost per trade (each side)</p>
+    </div>
+  </section>
+
+  <details id="definitions">
+    <summary>Definitions and method</summary>
+    <dl>
+      <dt>Return per risk</dt><dd>Yearly return divided by yearly volatility, from quarterly total returns.</dd>
+      <dt>Top third</dt><dd>Each quarter the model ranks every stock by its chance of beating the median next quarter and holds the top third, equally weighted.</dd>
+      <dt>Walk-forward test</dt><dd>For each year from 2016, the model is trained only on earlier years and tested on that year, so no future data leaks in.</dd>
+      <dt>Edge</dt><dd>Return of the model's top third minus the equal-weight average of all stocks in the same quarter.</dd>
+      <dt>Cost per trade</dt><dd>An assumed cost on each buy and each sell. Boursa Kuwait's exact fees were not checked, so costs are shown as a range.</dd>
+      <dt>Data</dt><dd>36 stocks across six sectors, daily prices from Yahoo Finance, adjusted for bonus shares, with cash dividends added back. Raw prices are not included here.</dd>
+    </dl>
+  </details>
+  <p class="kx-note" id="source-line">Source: daily prices and dividends from Yahoo Finance, 2012–2026, turned into quarterly results. Educational project, not investment advice.</p>
+</div>
+</div>
+<script src="vendor/d3.v7.min.js"></script>
+<script src="data.js"></script>
+<script src="dash-shim.js"></script>
+<script>
+window.kx = (() => {
+  const SECTORS = ['Banks', 'Financial Services', 'Industrials', 'Real Estate', 'Consumer', 'Telecom'];
+  const color = (i) => dash.colors[i % dash.colors.length];
+  const sectorColor = (s) => color(Math.max(0, SECTORS.indexOf(s)));
+  const pct = (v, d = 1) => (v == null || isNaN(v)) ? '—' : (v * 100).toFixed(d).replace('-', '−') + '%';
+  const spct = (v, d = 1) => (v == null || isNaN(v)) ? '—' : (v > 0 ? '+' : '') + pct(v, d);
+  const kwd = (v) => (v == null || isNaN(v)) ? '—' : d3.format(',.0f')(v);
+  const range = () => { const p = dash.params().period; return p === 'train' ? [2012, 2021] : p === 'hold' ? [2022, 2026] : [2012, 2026]; };
+  const MODEL_NAMES = { NeuralNet: 'Neural net (MLP)', KNN: 'KNN', Baseline_Majority: 'Baseline', Logistic: 'Logistic regression', RandomForest: 'Random forest', GradientBoosting: 'Gradient boosting' };
+  function fail(el, msg) {
+    el.classList.remove('dash-skeleton');
+    const p = document.createElement('p'); p.className = 'kx-fail'; p.textContent = msg;
+    el.replaceChildren(p);
+  }
+  // returns true when the chart should draw
+  function ready(el, g, what) {
+    if (g.status === 'ok') { el.classList.remove('dash-skeleton'); return true; }
+    if (g.status === 'error' || g.status === 'missing') { fail(el, 'The ' + what + ' data did not load.'); return false; }
+    if (g.status === 'loading') { el.classList.add('dash-skeleton'); el.replaceChildren(); return false; }
+    el.classList.remove('dash-skeleton'); el.replaceChildren(); return false;
+  }
+  function tip(el) {
+    const t = document.createElement('div'); t.className = 'kx-tip'; el.appendChild(t);
+    return {
+      show(title, rows, x, y) {
+        const head = document.createElement('div'); head.className = 't'; head.textContent = title;
+        const kids = [head];
+        for (const [k, v] of rows) {
+          const r = document.createElement('div'); r.className = 'r';
+          const a = document.createElement('span'); a.textContent = k;
+          const b = document.createElement('span'); b.textContent = v;
+          r.append(a, b); kids.push(r);
+        }
+        t.replaceChildren(...kids);
+        t.style.display = 'block';
+        const w = el.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
+        let left = x + 14; if (left + tw > w) left = Math.max(0, x - tw - 14);
+        let top = y - th - 10; if (top < 0) top = y + 14;
+        t.style.left = left + 'px'; t.style.top = top + 'px';
+      },
+      hide() { t.style.display = 'none'; }
+    };
+  }
+  function svgOf(el, h, label) {
+    return d3.select(el).append('svg').attr('width', el.clientWidth).attr('height', h)
+      .attr('viewBox', `0 0 ${el.clientWidth} ${h}`).attr('role', 'img').attr('aria-label', label);
+  }
+  function findRow(g, el) {
+    if (!g || g.status !== 'ok' || !Array.isArray(g.data)) return null;
+    if (el.dataset.row != null) return g.data[+el.dataset.row] || null;
+    const where = el.dataset.where;
+    if (where) {
+      const conds = where.split('&').map((c) => c.split('=').map(decodeURIComponent));
+      return g.data.find((r) => conds.every(([k, v]) => String(r[k]) === v)) || null;
+    }
+    return null;
+  }
+  return { SECTORS, color, sectorColor, pct, spct, kwd, range, MODEL_NAMES, fail, ready, tip, svgOf, findRow };
+})();
+
+dash.calc('growth_window', {
+  title: 'Growth of 1,000 KWD in the chosen period',
+  description: 'The running value of 1,000 KWD, restarted at 1,000 KWD at the start of the chosen period.',
+  inputs: ['growth'],
+  fn: (growth) => {
+    const p = dash.params().period;
+    const [a, b] = p === 'train' ? [2012, 2021] : p === 'hold' ? [2022, 2026] : [2012, 2026];
+    // rebase the stored running values so the chosen period starts at 1,000 KWD
+    let prev = { rf: 1000, rc: 1000, av: 1000 }, base = null;
+    const out = [];
+    for (const r of growth) {
+      const cur = { rf: Number(r.rf_top_third_value_kwd), rc: Number(r.rf_top_third_after_cost_value_kwd), av: Number(r.all_stocks_avg_value_kwd) };
+      const y = +r.year;
+      if (y >= a && y <= b) {
+        if (!base) base = prev;
+        out.push({ quarter: r.quarter, year: y, rf_top_third: 1000 * cur.rf / base.rf, rf_after_cost: 1000 * cur.rc / base.rc, all_stocks: 1000 * cur.av / base.av });
+      }
+      prev = cur;
+    }
+    return out;
+  }
+});
+
+dash.calc('growth_end', {
+  title: 'Ending value of 1,000 KWD',
+  description: 'The last quarter of the growth series for the chosen period, with its first and last quarter.',
+  inputs: ['growth_window'],
+  fn: (growthWindow) => {
+    if (!growthWindow || !growthWindow.length) return [];
+    const last = growthWindow[growthWindow.length - 1];
+    return [{ start: growthWindow[0].quarter, end: last.quarter, rf_top_third: last.rf_top_third, rf_after_cost: last.rf_after_cost, all_stocks: last.all_stocks }];
+  }
+});
+
+dash.calc('edge_summary', {
+  title: 'Years the top third beat the basket',
+  description: 'Counts the years in the chosen period where the edge was above zero, with the average yearly edge.',
+  inputs: ['edge'],
+  fn: (edge) => {
+    const p = dash.params().period;
+    const [a, b] = p === 'train' ? [2012, 2021] : p === 'hold' ? [2022, 2026] : [2012, 2026];
+    const rows = edge.filter((r) => +r.year >= a && +r.year <= b);
+    const years = rows.length;
+    const beat = rows.filter((r) => String(r.beat_market) === 'True').length;
+    const avg_edge = years ? rows.reduce((s, r) => s + Number(r.edge), 0) / years : null;
+    return [{ years, beat, avg_edge }];
+  }
+});
+
+// legend swatch colors
+document.querySelectorAll('.kx-sw[data-c]').forEach((s) => {
+  const c = kx.color(+s.dataset.c);
+  if (s.classList.contains('hollow')) s.style.color = c; else s.style.background = c;
+});
+document.querySelectorAll('.kx-sw[data-muted]').forEach((s) => { s.style.background = 'var(--cds-chart-muted)'; });
+document.querySelectorAll('.kx-sw[data-bad]').forEach((s) => { s.style.background = 'var(--color-bad)'; });
+document.querySelectorAll('.kx-sw.dash').forEach((s) => { s.style.color = 'var(--cds-text-secondary)'; });
+
+// filters
+document.querySelectorAll('#f-period').forEach((s) => {
+  s.addEventListener('change', () => dash.setParams({ period: s.value === 'all' ? null : s.value }));
+});
+document.querySelectorAll('#f-reset').forEach((b) => {
+  b.addEventListener('click', () => dash.setParams({ sector: null, stock: null, period: null }));
+});
+dash.onData(() => {
+  document.querySelectorAll('#f-period').forEach((s) => { s.value = dash.params().period || 'all'; });
+});
+</script>
+<script>
+dash.draw('val', (el) => {
+  const g = dash.data(el.dataset.source);
+  const row = kx.findRow(g, el);
+  const v = row ? row[el.dataset.field] : null;
+  if (g.status !== 'loading') el.classList.remove('dash-skeleton');
+  if (v == null || v === '') { el.textContent = '—'; return; }
+  const f = el.dataset.fmt;
+  el.textContent = f === 'kwd' ? kx.kwd(+v) : f === 'pct' ? kx.pct(+v) : f === 'spct' ? kx.spct(+v) : f === 'int' ? String(Math.round(+v)) : f === 'num2' ? (+v).toFixed(2) : String(v);
+});
+
+dash.draw('f-sector', (sel) => {
+  const g = dash.data('risk');
+  const secs = g.status === 'ok' ? [...new Set(g.data.map((r) => r.sector))].sort((a, b) => kx.SECTORS.indexOf(a) - kx.SECTORS.indexOf(b)) : [];
+  sel.replaceChildren(new Option('All sectors', ''), ...secs.map((s) => new Option(s, s)));
+  sel.value = dash.params().sector || '';
+  sel.onchange = () => dash.setParams({ sector: sel.value || null, stock: null });
+});
+
+dash.draw('f-stock', (sel) => {
+  const g = dash.data('risk');
+  const sector = dash.params().sector;
+  const seen = new Map();
+  if (g.status === 'ok') for (const r of g.data) if (!sector || r.sector === sector) seen.set(r.ticker, r.sector);
+  const tickers = [...seen.keys()].sort();
+  sel.replaceChildren(new Option('All stocks', ''), ...tickers.map((t) => new Option(t + ' · ' + seen.get(t), t)));
+  const cur = dash.params().stock;
+  sel.value = cur && seen.has(cur) ? cur : '';
+  sel.onchange = () => dash.setParams({ stock: sel.value || null });
+});
+</script>
+<script>
+// 1. Return versus risk scatter
+dash.draw('risk-chart', (el) => {
+  const g = dash.data('risk');
+  if (!kx.ready(el, g, 'return and risk')) return;
+  el.replaceChildren();
+  const p = dash.params();
+  const per = p.period || 'all';
+  const rows = g.data
+    .filter((r) => (!p.sector || r.sector === p.sector) && (per === 'all' || (per === 'train' ? r.period.startsWith('Train') : r.period.startsWith('Hold'))))
+    .map((r) => ({ ...r, ret: +r.ann_return, vol: +r.ann_vol, rr: +r.return_per_risk, train: r.period.startsWith('Train') }));
+  if (!rows.length) { kx.fail(el, 'No stocks match these filters.'); return; }
+  const W = el.clientWidth, H = 300, m = { t: 8, r: 14, b: 26, l: 46 };
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.vol) * 1.05]).nice().range([m.l, W - m.r]);
+  const ext = d3.extent(rows, (d) => d.ret);
+  const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([H - m.b, m.t]);
+  const svg = kx.svgOf(el, H, 'Scatter of yearly return against yearly volatility for each stock and period');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 500 ? 4 : 6).tickFormat((v) => kx.pct(v, 0)));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => kx.pct(v, 0)));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+  const sel = p.stock;
+  const dots = svg.append('g').selectAll('circle').data(rows).join('circle')
+    .attr('cx', (d) => x(d.vol)).attr('cy', (d) => y(d.ret))
+    .attr('r', (d) => d.ticker === sel ? 7 : 5)
+    .style('fill', (d) => d.train ? 'var(--color-panel)' : kx.sectorColor(d.sector))
+    .style('stroke', (d) => d.train ? kx.sectorColor(d.sector) : 'var(--color-panel)')
+    .style('stroke-width', (d) => d.train ? 2 : 1.5)
+    .style('opacity', (d) => !sel || d.ticker === sel ? 1 : 0.25);
+  if (sel) {
+    svg.append('g').selectAll('text').data(rows.filter((d) => d.ticker === sel)).join('text')
+      .attr('class', 'kx-lbl').attr('x', (d) => x(d.vol) + 10).attr('y', (d) => y(d.ret) + 4)
+      .attr('text-anchor', (d) => x(d.vol) > W - 90 ? 'end' : 'start')
+      .attr('dx', (d) => x(d.vol) > W - 90 ? -20 : 0)
+      .text((d) => d.ticker + (d.train ? ' (train)' : ' (hold-out)'));
+  }
+  const t = kx.tip(el);
+  const del = d3.Delaunay.from(rows, (d) => x(d.vol), (d) => y(d.ret));
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b)
+    .style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px, py] = d3.pointer(ev, el);
+      const i = del.find(px, py); const d = rows[i];
+      if (Math.hypot(x(d.vol) - px, y(d.ret) - py) > 30) { t.hide(); dots.attr('r', (e) => e.ticker === sel ? 7 : 5); return; }
+      dots.attr('r', (e) => e === d ? 7.5 : e.ticker === sel ? 7 : 5);
+      t.show(d.ticker + ' · ' + d.sector, [['Period', d.period], ['Return per year', kx.pct(d.ret)], ['Volatility per year', kx.pct(d.vol)], ['Return per risk', d.rr.toFixed(2)], ['Quarters', String(Math.round(+d.quarters))]], x(d.vol), y(d.ret));
+    })
+    .on('pointerleave', () => { t.hide(); dots.attr('r', (e) => e.ticker === sel ? 7 : 5); })
+    .on('click', (ev) => {
+      const [px, py] = d3.pointer(ev, el); const d = rows[del.find(px, py)];
+      if (Math.hypot(x(d.vol) - px, y(d.ret) - py) <= 30) dash.setParams({ stock: d.ticker === sel ? null : d.ticker });
+    });
+});
+</script>
+<script>
+// 2. Growth of 1,000 KWD
+dash.draw('growth-chart', (el) => {
+  const g = dash.data('growth_window');
+  if (!kx.ready(el, g, 'growth')) return;
+  el.replaceChildren();
+  const rows = g.data || [];
+  if (!rows.length) { kx.fail(el, 'The model was first tested in 2016, so this period has no quarters.'); return; }
+  const pts = [{ quarter: 'Start', year: rows[0].year, rf_top_third: 1000, rf_after_cost: 1000, all_stocks: 1000 }, ...rows];
+  const series = [
+    { key: 'rf_top_third', name: 'Model top third', c: kx.color(0), w: 2.5 },
+    { key: 'rf_after_cost', name: 'After 0.25% cost', c: kx.color(1), w: 2 },
+    { key: 'all_stocks', name: 'Equal-weight basket', c: 'var(--cds-chart-muted)', w: 2 },
+  ];
+  const W = el.clientWidth, H = 290, m = { t: 12, r: 52, b: 26, l: 48 };
+  const x = d3.scaleLinear().domain([0, pts.length - 1]).range([m.l, W - m.r]);
+  const maxV = d3.max(pts, (d) => Math.max(d.rf_top_third, d.rf_after_cost, d.all_stocks));
+  const minV = d3.min(pts, (d) => Math.min(d.rf_top_third, d.rf_after_cost, d.all_stocks));
+  const y = d3.scaleLinear().domain([Math.min(minV, 1000) * 0.95, maxV * 1.03]).nice().range([H - m.b, m.t]);
+  const svg = kx.svgOf(el, H, 'Line chart of 1,000 KWD invested in the model top third, after costs, and in an equal-weight basket');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  let yearIdx = pts.map((d, i) => (String(d.quarter).endsWith('Q1') ? i : -1)).filter((i) => i >= 0);
+  const maxTicks = Math.max(2, Math.floor((W - m.l - m.r) / 44));
+  if (yearIdx.length > maxTicks) { const step = Math.ceil(yearIdx.length / maxTicks); yearIdx = yearIdx.filter((_, k) => k % step === 0); }
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(yearIdx).tickFormat((i) => String(pts[i].quarter).slice(0, 4)));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(',.0f')));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(1000)).attr('y2', y(1000)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+  for (const s of series.slice().reverse()) {
+    svg.append('path').datum(pts).attr('fill', 'none').style('stroke', s.c).style('stroke-width', s.w)
+      .attr('d', d3.line().x((d, i) => x(i)).y((d) => y(d[s.key])));
+  }
+  // end labels with simple collision nudge
+  const last = pts[pts.length - 1];
+  const labs = series.map((s) => ({ s, y: y(last[s.key]), v: last[s.key] })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 14) labs[i].y = labs[i - 1].y + 14;
+  svg.append('g').selectAll('text').data(labs).join('text').attr('class', 'kx-lbl')
+    .attr('x', W - m.r + 6).attr('y', (d) => d.y + 4).text((d) => kx.kwd(d.v));
+  const t = kx.tip(el);
+  const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('display', 'none');
+  const marks = svg.append('g').selectAll('circle').data(series).join('circle').attr('r', 4)
+    .style('fill', (s) => s.c).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5).style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev, el);
+      const i = Math.max(0, Math.min(pts.length - 1, Math.round(x.invert(px))));
+      const d = pts[i];
+      guide.attr('x1', x(i)).attr('x2', x(i)).style('display', null);
+      marks.attr('cx', x(i)).attr('cy', (s) => y(d[s.key])).style('display', null);
+      t.show(d.quarter === 'Start' ? 'Start' : d.quarter, series.map((s) => [s.name, kx.kwd(d[s.key]) + ' KWD']), x(i), y(d.rf_top_third));
+    })
+    .on('pointerleave', () => { t.hide(); guide.style('display', 'none'); marks.style('display', 'none'); });
+});
+</script>
+<script>
+// 3. Bank rank shift (slope chart)
+dash.draw('bank-chart', (el) => {
+  const g = dash.data('banks');
+  if (!kx.ready(el, g, 'bank')) return;
+  el.replaceChildren();
+  const p = dash.params();
+  if (p.sector && p.sector !== 'Banks') { kx.fail(el, 'This chart covers the nine banks. Pick Banks or All sectors to see it.'); return; }
+  const rows = g.data.map((r) => ({ ...r, tr: +r.train_rank, hr: +r.holdout_rank, tv: +r.train_ratio, hv: +r.holdout_ratio }));
+  const W = el.clientWidth, H = 280, m = { t: 14, b: 14 };
+  const lw = 104, x1 = lw, x2 = W - lw;
+  const y = d3.scaleLinear().domain([1, rows.length]).range([m.t, H - m.b]);
+  const svg = kx.svgOf(el, H, 'Slope chart of nine banks ranked by return per risk in 2012 to 2021 and again in 2022 to 2026');
+  const sel = p.stock;
+  const colorOf = (d) => d.hr < d.tr ? kx.color(0) : d.hr > d.tr ? kx.color(1) : 'var(--cds-chart-muted)';
+  const op = (d) => !sel || sel === d.ticker ? 1 : 0.2;
+  const gs = svg.append('g').selectAll('g').data(rows).join('g').style('opacity', op);
+  gs.append('line').attr('x1', x1).attr('x2', x2).attr('y1', (d) => y(d.tr)).attr('y2', (d) => y(d.hr))
+    .style('stroke', colorOf).style('stroke-width', (d) => sel === d.ticker ? 3.5 : 2);
+  gs.append('circle').attr('cx', x1).attr('cy', (d) => y(d.tr)).attr('r', 4.5).style('fill', colorOf).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+  gs.append('circle').attr('cx', x2).attr('cy', (d) => y(d.hr)).attr('r', 4.5).style('fill', colorOf).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+  gs.append('text').attr('class', 'kx-lbl').attr('x', x1 - 10).attr('y', (d) => y(d.tr) + 4).attr('text-anchor', 'end')
+    .text((d) => d.tr + '. ' + d.ticker + ' ' + d.tv.toFixed(2));
+  gs.append('text').attr('class', 'kx-lbl').attr('x', x2 + 10).attr('y', (d) => y(d.hr) + 4)
+    .text((d) => d.hv.toFixed(2) + ' ' + d.ticker + ' ' + d.hr);
+  const t = kx.tip(el);
+  gs.append('line').attr('x1', x1).attr('x2', x2).attr('y1', (d) => y(d.tr)).attr('y2', (d) => y(d.hr))
+    .style('stroke', 'transparent').style('stroke-width', 16).style('cursor', 'pointer')
+    .on('pointermove', (ev, d) => {
+      const [px, py] = d3.pointer(ev, el);
+      gs.style('opacity', (e) => e === d ? 1 : 0.2);
+      t.show(d.ticker, [['Train rank', String(d.tr)], ['Hold-out rank', String(d.hr)], ['Train return per risk', d.tv.toFixed(2)], ['Hold-out return per risk', d.hv.toFixed(2)]], px, py);
+    })
+    .on('pointerleave', () => { t.hide(); gs.style('opacity', op); })
+    .on('click', (ev, d) => dash.setParams({ stock: sel === d.ticker ? null : d.ticker }));
+});
+</script>
+<script>
+// 4. Model accuracy dot plot
+dash.draw('model-chart', (el) => {
+  const g = dash.data('models');
+  if (!kx.ready(el, g, 'model')) return;
+  el.replaceChildren();
+  const rows = g.data.map((r) => ({ ...r, te: +r.mean_test_acc, trn: +r.mean_train_acc, auc: +r.mean_auc, yrs: +r.years_beating_baseline }))
+    .sort((a, b) => b.te - a.te);
+  const base = rows.find((r) => r.model === 'Baseline_Majority');
+  const W = el.clientWidth, rowH = 38, m = { t: 8, r: 20, b: 26, l: W < 480 ? 118 : 146 };
+  const H = m.t + m.b + rowH * rows.length;
+  const lo = Math.min(0.45, d3.min(rows, (d) => Math.min(d.te, d.trn)) - 0.01);
+  const hi = Math.max(0.70, d3.max(rows, (d) => Math.max(d.te, d.trn)) + 0.01);
+  const x = d3.scaleLinear().domain([lo, hi]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.model)).range([m.t, H - m.b]).paddingInner(0.2);
+  const svg = kx.svgOf(el, H, 'Dot plot of test and training accuracy for each model against a majority-class baseline');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).ticks(5).tickSize(-(H - m.t - m.b)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 480 ? 4 : 6).tickFormat((v) => kx.pct(v, 0)));
+  if (base) svg.append('line').attr('x1', x(base.te)).attr('x2', x(base.te)).attr('y1', m.t).attr('y2', H - m.b)
+    .style('stroke', 'var(--cds-text-secondary)').style('stroke-dasharray', '4 3');
+  const cy = (d) => y(d.model) + y.bandwidth() / 2;
+  const gs = svg.append('g').selectAll('g').data(rows).join('g');
+  gs.append('text').attr('class', (d) => d.model === 'Baseline_Majority' ? 'kx-lbl muted' : 'kx-lbl').attr('x', m.l - 10).attr('y', (d) => cy(d) + 4).attr('text-anchor', 'end')
+    .text((d) => kx.MODEL_NAMES[d.model] || d.model);
+  gs.append('line').attr('x1', (d) => x(d.te)).attr('x2', (d) => x(d.trn)).attr('y1', cy).attr('y2', cy).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+  gs.append('circle').attr('cx', (d) => x(d.trn)).attr('cy', cy).attr('r', 5).style('fill', 'var(--color-panel)').style('stroke', kx.color(0)).style('stroke-width', 2);
+  gs.append('circle').attr('cx', (d) => x(d.te)).attr('cy', cy).attr('r', 6)
+    .style('fill', (d) => d.model === 'Baseline_Majority' ? 'var(--cds-chart-muted)' : kx.color(0)).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+  gs.append('text').attr('class', 'kx-lbl').attr('x', (d) => x(Math.min(d.te, d.trn)) - 9).attr('y', (d) => cy(d) + 4).attr('text-anchor', 'end')
+    .text((d) => kx.pct(d.te));
+  const t = kx.tip(el);
+  gs.append('rect').attr('x', 0).attr('width', W).attr('y', (d) => y(d.model)).attr('height', y.bandwidth()).style('fill', 'transparent')
+    .on('pointermove', (ev, d) => {
+      const [px, py] = d3.pointer(ev, el);
+      t.show(kx.MODEL_NAMES[d.model] || d.model, [['Test accuracy', kx.pct(d.te)], ['Training accuracy', kx.pct(d.trn)], ['AUC', d.auc.toFixed(3)], ['Years beating baseline', d.yrs + ' of 11']], px, py);
+    })
+    .on('pointerleave', () => t.hide());
+});
+</script>
+<script>
+// 5. Edge by year
+dash.draw('edge-chart', (el) => {
+  const g = dash.data('edge');
+  if (!kx.ready(el, g, 'yearly edge')) return;
+  el.replaceChildren();
+  const [a, b] = kx.range();
+  const rows = g.data.map((r) => ({ year: String(r.year), e: +r.edge })).filter((r) => +r.year >= a && +r.year <= b);
+  if (!rows.length) { kx.fail(el, 'The model was first tested in 2016, so this period has no years.'); return; }
+  const W = el.clientWidth, H = 270, m = { t: 20, r: 10, b: 26, l: 46 };
+  const x = d3.scaleBand().domain(rows.map((d) => d.year)).range([m.l, W - m.r]).padding(0.25);
+  const ext = d3.extent(rows, (d) => d.e);
+  const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([H - m.b, m.t]);
+  const svg = kx.svgOf(el, H, 'Bar chart of the yearly edge of the model top third over the equal-weight basket');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const step = x.bandwidth() < 22 ? 2 : 1;
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickValues(x.domain().filter((_, i) => i % step === 0)).tickFormat((v) => step > 1 || x.bandwidth() < 30 ? "'" + v.slice(2) : v));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => kx.pct(v, 0)));
+  const bars = svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (d) => x(d.year)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(Math.max(0, d.e))).attr('height', (d) => Math.max(1, Math.abs(y(d.e) - y(0))))
+    .attr('rx', 2).style('fill', (d) => d.e >= 0 ? kx.color(0) : 'var(--color-bad)');
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+  if (x.bandwidth() >= 30) {
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'kx-lbl').attr('text-anchor', 'middle')
+      .attr('x', (d) => x(d.year) + x.bandwidth() / 2).attr('y', (d) => d.e >= 0 ? y(d.e) - 5 : y(d.e) + 13)
+      .text((d) => kx.spct(d.e, 1));
+  }
+  const t = kx.tip(el);
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (d) => x(d.year) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+    .style('fill', 'transparent')
+    .on('pointermove', (ev, d) => {
+      const [px, py] = d3.pointer(ev, el);
+      bars.style('opacity', (e) => e === d ? 1 : 0.55);
+      t.show(d.year, [['Edge over basket', kx.spct(d.e)], ['Result', d.e >= 0 ? 'Beat the basket' : 'Trailed the basket']], px, py);
+    })
+    .on('pointerleave', () => { t.hide(); bars.style('opacity', 1); });
+});
+</script>
+<script>
+// 6. Cost and liquidity sensitivity
+dash.draw('cost-chart', (el) => {
+  const g = dash.data('costs');
+  if (!kx.ready(el, g, 'cost')) return;
+  el.replaceChildren();
+  const rows = g.data.map((r) => ({ ...r, c: +r.cost_per_side, e: +r.edge_per_quarter, ts: +r.t_stat, win: +r.share_quarters_winning, pool: +r.avg_stocks_in_pool }));
+  const keys = [...new Set(rows.map((r) => r.model + '|' + r.liquidity))];
+  const series = keys.map((k) => {
+    const [model, liq] = k.split('|');
+    return { model, liq, pts: rows.filter((r) => r.model === model && r.liquidity === liq).sort((a, b) => a.c - b.c),
+      col: model === 'RandomForest' ? kx.color(0) : kx.color(1), dashed: liq !== 'all_stocks' };
+  });
+  const W = el.clientWidth, H = 280, m = { t: 10, r: 16, b: 26, l: 46 };
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.c)]).range([m.l, W - m.r]);
+  const ext = d3.extent(rows, (d) => d.e);
+  const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([H - m.b, m.t]);
+  const svg = kx.svgOf(el, H, 'Line chart of extra return per quarter against the cost per trade for two models, with and without a liquidity filter');
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  const costs = [...new Set(rows.map((r) => r.c))].sort((a, b) => a - b);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(costs).tickFormat((v) => (v * 100).toString() + '%'));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => kx.pct(v, 1)));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+  for (const s of series) {
+    svg.append('path').datum(s.pts).attr('fill', 'none').style('stroke', s.col).style('stroke-width', 2)
+      .style('stroke-dasharray', s.dashed ? '5 4' : null).attr('d', d3.line().x((d) => x(d.c)).y((d) => y(d.e)));
+  }
+  const all = series.flatMap((s) => s.pts.map((p) => ({ ...p, s })));
+  const dots = svg.append('g').selectAll('circle').data(all).join('circle')
+    .attr('cx', (d) => x(d.c)).attr('cy', (d) => y(d.e)).attr('r', 4)
+    .style('fill', (d) => d.s.dashed ? 'var(--color-panel)' : d.s.col).style('stroke', (d) => d.s.dashed ? d.s.col : 'var(--color-panel)').style('stroke-width', (d) => d.s.dashed ? 2 : 1.5);
+  const t = kx.tip(el);
+  const del = d3.Delaunay.from(all, (d) => x(d.c), (d) => y(d.e));
+  svg.append('rect').attr('x', m.l - 10).attr('y', m.t).attr('width', W - m.l - m.r + 20).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px, py] = d3.pointer(ev, el);
+      const d = all[del.find(px, py)];
+      if (Math.hypot(x(d.c) - px, y(d.e) - py) > 36) { t.hide(); dots.attr('r', 4); return; }
+      dots.attr('r', (e) => e === d ? 6 : 4);
+      t.show((kx.MODEL_NAMES[d.model] || d.model) + (d.s.dashed ? ' · liquid stocks' : ' · all stocks'),
+        [['Cost per trade', (d.c * 100) + '%'], ['Extra return per quarter', kx.spct(d.e, 2)], ['Quarters won', kx.pct(d.win, 0)], ['t-stat', d.ts.toFixed(2)], ['Stocks in pool', String(d.pool)]], x(d.c), y(d.e));
+    })
+    .on('pointerleave', () => { t.hide(); dots.attr('r', 4); });
+});
+</script>
+<script>dash.start();</script>
+</body>
+</html>

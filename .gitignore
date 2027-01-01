@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
+
+# Price data downloaded from Yahoo Finance is for personal use only under Yahoo's terms.
+# Keep these two lines for a public repository; remove them only if the repository is private.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/

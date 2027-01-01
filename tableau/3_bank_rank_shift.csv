@@ -1,0 +1,10 @@
+ticker,train_ratio,holdout_ratio,train_rank,holdout_rank
+NBK,0.49,0.4,2,4
+KFH,0.6,0.68,1,1
+GBK,-0.13,0.54,8,3
+CBK,0.08,0.31,6,6
+ABK,-0.23,0.4,9,5
+BURG,0.05,0.11,7,9
+KIB,0.12,0.6,4,2
+BOUBYAN,0.47,0.23,3,7
+WARBABANK,0.11,0.13,5,8

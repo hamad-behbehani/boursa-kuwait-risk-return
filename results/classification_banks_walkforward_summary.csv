@@ -1,0 +1,7 @@
+model,mean_test_acc,min_acc,max_acc,mean_auc,years_beating_baseline,mean_train_acc,top_third_ret_q
+Baseline_Majority,0.5581,0.5556,0.5833,0.5,0,0.5404,0.0241
+GradientBoosting,0.5354,0.4167,0.6389,0.5439,3,0.7149,0.0291
+KNN,0.5278,0.4444,0.6667,0.4957,2,0.5688,0.021
+Logistic,0.5505,0.4167,0.6389,0.5457,5,0.5875,0.0333
+NeuralNet,0.4924,0.3333,0.5556,0.4613,0,0.476,0.0221
+RandomForest,0.5152,0.4444,0.5833,0.5398,1,0.6392,0.027
